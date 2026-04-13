@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CemitérioGov — Charqueadas/RS</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f5f5f3;
+    --bg-tertiary: #eeece6;
+    --bg-info: #e6f1fb;
+    --text-primary: #1a1a18;
+    --text-secondary: #5f5e5a;
+    --text-tertiary: #888780;
+    --text-info: #185fa5;
+    --border: rgba(0,0,0,0.12);
+    --border-md: rgba(0,0,0,0.22);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #1e1e1c;
+      --bg-secondary: #2a2a28;
+      --bg-tertiary: #141412;
+      --bg-info: #0c2a44;
+      --text-primary: #f0ede6;
+      --text-secondary: #b4b2a9;
+      --text-tertiary: #888780;
+      --text-info: #85b7eb;
+      --border: rgba(255,255,255,0.1);
+      --border-md: rgba(255,255,255,0.2);
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg-tertiary); color: var(--text-primary); font-size: 14px; }
+  .app { display: flex; height: 100vh; min-height: 600px; }
+  .sidebar { width: 210px; min-width: 210px; background: var(--bg-primary); border-right: 0.5px solid var(--border); display: flex; flex-direction: column; padding: 1rem 0; }
+  .sidebar-logo { padding: 0 1rem 1rem; border-bottom: 0.5px solid var(--border); margin-bottom: 0.5rem; }
+  .sidebar-logo h2 { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+  .sidebar-logo p { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 1rem; font-size: 13px; cursor: pointer; color: var(--text-secondary); transition: background 0.15s; }
+  .nav-item:hover { background: var(--bg-secondary); }
+  .nav-item.active { background: var(--bg-info); color: var(--text-info); font-weight: 500; }
+  .nav-badge { background: #E24B4A; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 20px; margin-left: auto; }
+  .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; min-width: 0; }
+  .topbar { background: var(--bg-primary); border-bottom: 0.5px solid var(--border); padding: 12px 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .topbar h1 { font-size: 15px; font-weight: 500; }
+  .topbar span { font-size: 12px; color: var(--text-tertiary); }
+  .content { padding: 1.5rem; flex: 1; }
+  .cards-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .metric-card { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 1rem; }
+  .metric-card .label { font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+  .metric-card .value { font-size: 26px; font-weight: 500; }
+  .metric-card .sub { font-size: 11px; margin-top: 4px; color: var(--text-tertiary); }
+  .metric-card.danger .value { color: #A32D2D; }
+  .metric-card.warn .value { color: #854F0B; }
+  .metric-card.ok .value { color: #3B6D11; }
+  @media (prefers-color-scheme: dark) {
+    .metric-card.danger .value { color: #F09595; }
+    .metric-card.warn .value { color: #FAC775; }
+    .metric-card.ok .value { color: #C0DD97; }
+  }
+  .section { background: var(--bg-primary); border: 0.5px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 1.5rem; overflow: hidden; }
+  .section-header { padding: 14px 1.25rem; border-bottom: 0.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .section-header h3 { font-size: 13px; font-weight: 500; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.5rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; padding: 8px 1.25rem; font-size: 11px; font-weight: 500; color: var(--text-tertiary); border-bottom: 0.5px solid var(--border); background: var(--bg-secondary); }
+  td { padding: 10px 1.25rem; border-bottom: 0.5px solid var(--border); color: var(--text-primary); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg-secondary); }
+  .badge { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 20px; font-weight: 500; }
+  .badge-ocupado { background: #F7C1C1; color: #791F1F; }
+  .badge-disponivel { background: #C0DD97; color: #27500A; }
+  .badge-vencendo { background: #FAC775; color: #633806; }
+  .badge-exumacao { background: #CECBF6; color: #3C3489; }
+  .alerts-list { padding: 0.5rem 1.25rem; }
+  .alert-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 0.5px solid var(--border); font-size: 12px; }
+  .alert-item:last-child { border-bottom: none; }
+  .alert-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+  .dot-warn { background: #EF9F27; }
+  .dot-danger { background: #E24B4A; }
+  .dot-info { background: #378ADD; }
+  .alert-text { flex: 1; color: var(--text-secondary); line-height: 1.5; }
+  .alert-text strong { color: var(--text-primary); font-weight: 500; }
+  .alert-date { font-size: 11px; color: var(--text-tertiary); white-space: nowrap; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .search-bar { display: flex; gap: 8px; padding: 1rem 1.25rem; border-bottom: 0.5px solid var(--border); flex-wrap: wrap; }
+  .search-bar input { flex: 1; min-width: 200px; font-size: 13px; padding: 7px 10px; border: 0.5px solid var(--border-md); border-radius: var(--radius-md); background: var(--bg-secondary); color: var(--text-primary); outline: none; }
+  .search-bar input:focus { border-color: #378ADD; }
+  .filter-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .fbtn { font-size: 11px; padding: 5px 10px; border: 0.5px solid var(--border-md); border-radius: var(--radius-md); background: var(--bg-secondary); color: var(--text-secondary); cursor: pointer; }
+  .fbtn:hover { background: var(--bg-tertiary); }
+  .fbtn.active { background: var(--bg-info); color: var(--text-info); border-color: transparent; font-weight: 500; }
+  .result-card { margin: 0.75rem 1.25rem; background: var(--bg-secondary); border-radius: var(--radius-md); padding: 1rem; border: 0.5px solid var(--border); }
+  .result-card h4 { font-size: 13px; font-weight: 500; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .result-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .field { font-size: 12px; }
+  .field .k { color: var(--text-tertiary); }
+  .field .v { color: var(--text-primary); font-weight: 500; }
+  .cadform { padding: 1.25rem; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 11px; color: var(--text-tertiary); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .form-group input, .form-group select { width: 100%; font-size: 13px; padding: 7px 10px; border: 0.5px solid var(--border-md); border-radius: var(--radius-md); background: var(--bg-secondary); color: var(--text-primary); outline: none; }
+  .form-group input:focus, .form-group select:focus { border-color: #378ADD; }
+  .btn-primary { font-size: 13px; padding: 8px 20px; background: #185FA5; color: #fff; border: none; border-radius: var(--radius-md); cursor: pointer; font-weight: 500; }
+  .btn-primary:hover { background: #0C447C; }
+  .breadcrumb { font-size: 12px; color: var(--text-tertiary); padding: 10px 1.25rem; border-bottom: 0.5px solid var(--border); }
+  .breadcrumb span { color: var(--text-secondary); }
+  .chart-wrap { padding: 1rem 1.25rem; }
+  .empty { padding: 2rem 1.25rem; font-size: 13px; color: var(--text-tertiary); text-align: center; }
+  .action-link { font-size: 11px; color: var(--text-info); cursor: pointer; text-decoration: underline; }
+  .action-link:hover { opacity: 0.8; }
+  @media (max-width: 700px) {
+    .sidebar { width: 160px; min-width: 160px; }
+    .cards-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .result-fields { grid-template-columns: 1fr; }
+    .topbar span { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <h2>CemitérioGov</h2>
+      <p>Charqueadas / RS</p>
+    </div>
+    <div class="nav-item active" onclick="showPage('dashboard',this)">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('busca',this)">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6.5" cy="6.5" r="4"/><line x1="10" y1="10" x2="14" y2="14"/></svg>
+      Busca
+    </div>
+    <div class="nav-item" onclick="showPage('lotes',this)">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="2" y1="4" x2="14" y2="4"/><line x1="2" y1="8" x2="14" y2="8"/><line x1="2" y1="12" x2="14" y2="12"/></svg>
+      Inventário
+    </div>
+    <div class="nav-item" onclick="showPage('cadastro',this)">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="8" y1="2" x2="8" y2="14"/><line x1="2" y1="8" x2="14" y2="8"/></svg>
+      Novo Registro
+    </div>
+    <div class="nav-item" onclick="showPage('alertas',this)">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2 C5 2 3 4 3 7 L3 11 L13 11 L13 7 C13 4 11 2 8 2Z"/><line x1="6" y1="13" x2="10" y2="13"/></svg>
+      Alertas
+      <span class="nav-badge">3</span>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h1 id="page-title">Dashboard — Cemitério Municipal</h1>
+      <span>Av. Bento Gonçalves, 2315 — Charqueadas/RS</span>
+    </div>
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="cards-grid">
+          <div class="metric-card">
+            <div class="label">Total de jazigos</div>
+            <div class="value">1.240</div>
+            <div class="sub">capacidade total</div>
+          </div>
+          <div class="metric-card danger">
+            <div class="label">Ocupados</div>
+            <div class="value">987</div>
+            <div class="sub" style="color:#A32D2D">79,6% do total</div>
+          </div>
+          <div class="metric-card ok">
+            <div class="label">Disponíveis</div>
+            <div class="value">253</div>
+            <div class="sub" style="color:#3B6D11">vagas reais</div>
+          </div>
+          <div class="metric-card warn">
+            <div class="label">Taxas em atraso</div>
+            <div class="value">R$ 14.200</div>
+            <div class="sub" style="color:#854F0B">48 concessões</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="section">
+            <div class="section-header"><h3>Ocupação por ala</h3></div>
+            <div class="chart-wrap">
+              <div style="position:relative;height:180px;">
+                <canvas id="chartAla" role="img" aria-label="Gráfico de ocupação por ala do cemitério">
+                  Ala Norte: 95%, Ala Sul: 72%, Ala Leste: 88%, Ala Oeste: 61%
+                </canvas>
+              </div>
+            </div>
+          </div>
+          <div class="section">
+            <div class="section-header"><h3>Alertas recentes</h3></div>
+            <div class="alerts-list">
+              <div class="alert-item">
+                <div class="alert-dot dot-danger"></div>
+                <div class="alert-text"><strong>Quadra D, Lote 07</strong> — Concessão vencida há 14 meses</div>
+                <div class="alert-date">Urgente</div>
+              </div>
+              <div class="alert-item">
+                <div class="alert-dot dot-warn"></div>
+                <div class="alert-text"><strong>Ala Norte, Quadra B, Lote 22</strong> — Taxa em atraso (2 anos)</div>
+                <div class="alert-date">Mar 2025</div>
+              </div>
+              <div class="alert-item">
+                <div class="alert-dot dot-warn"></div>
+                <div class="alert-text"><strong>Ala Sul, Quadra A, Lote 11</strong> — Renovação vence em 30 dias</div>
+                <div class="alert-date">Mai 2026</div>
+              </div>
+              <div class="alert-item">
+                <div class="alert-dot dot-info"></div>
+                <div class="alert-text"><strong>Ossário Central</strong> — Transferência agendada para 15/04</div>
+                <div class="alert-date">15/04</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-header"><h3>Últimas movimentações</h3></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Nome do falecido</th><th>Data</th><th>Localização</th><th>Responsável</th><th>Situação</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Maria Aparecida Fonseca</td><td>08/04/2026</td><td>Ala Norte · Quadra C · Lote 14</td><td>João Fonseca</td><td><span class="badge badge-ocupado">Ocupado</span></td></tr>
+              <tr><td>Antônio Ruiz de Lima</td><td>02/04/2026</td><td>Ala Leste · Quadra A · Lote 03</td><td>Família Ruiz</td><td><span class="badge badge-ocupado">Ocupado</span></td></tr>
+              <tr><td>— (Lote vago)</td><td>—</td><td>Ala Oeste · Quadra B · Lote 19</td><td>—</td><td><span class="badge badge-disponivel">Disponível</span></td></tr>
+              <tr><td>Vera Lúcia Gonçalves</td><td>15/03/2026</td><td>Ala Sul · Quadra D · Lote 08</td><td>Carlos Gonçalves</td><td><span class="badge badge-vencendo">Vencendo</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- BUSCA -->
+      <div class="page" id="page-busca">
+        <div class="section">
+          <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="Buscar por nome do falecido ou responsável..." oninput="doSearch(this.value)" />
+          </div>
+          <div style="padding: 8px 1.25rem; display:flex; gap:6px; flex-wrap:wrap; border-bottom: 0.5px solid var(--border);">
+            <button class="fbtn active" onclick="setFilter('todos',this)">Todos</button>
+            <button class="fbtn" onclick="setFilter('ocupado',this)">Ocupados</button>
+            <button class="fbtn" onclick="setFilter('disponivel',this)">Disponíveis</button>
+            <button class="fbtn" onclick="setFilter('vencendo',this)">Vencendo</button>
+            <button class="fbtn" onclick="setFilter('exumacao',this)">Exumação</button>
+          </div>
+          <div id="searchResults" style="padding-bottom:0.5rem;"></div>
+        </div>
+      </div>
+
+      <!-- INVENTÁRIO -->
+      <div class="page" id="page-lotes">
+        <div class="section">
+          <div class="section-header">
+            <h3>Inventário de lotes</h3>
+            <div class="filter-btns">
+              <button class="fbtn active" onclick="filterLotes('todos',this)">Todos</button>
+              <button class="fbtn" onclick="filterLotes('ocupado',this)">Ocupados</button>
+              <button class="fbtn" onclick="filterLotes('disponivel',this)">Disponíveis</button>
+              <button class="fbtn" onclick="filterLotes('vencendo',this)">Vencendo</button>
+              <button class="fbtn" onclick="filterLotes('exumacao',this)">Exumação</button>
+            </div>
+          </div>
+          <div class="breadcrumb">Cemitério Municipal <span>›</span> <span id="breadcrumb-filter">Todos os registros</span></div>
+          <div style="overflow-x:auto;">
+            <table id="lotesTable">
+              <thead>
+                <tr><th>Ala</th><th>Quadra</th><th>Lote</th><th>Falecido</th><th>Sepultamento</th><th>Responsável</th><th>Validade</th><th>Situação</th></tr>
+              </thead>
+              <tbody id="lotesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- CADASTRO -->
+      <div class="page" id="page-cadastro">
+        <div class="section">
+          <div class="section-header"><h3>Novo registro de sepultamento</h3></div>
+          <div class="cadform">
+            <div class="form-row">
+              <div class="form-group"><label>Nome do falecido</label><input type="text" placeholder="Nome completo" /></div>
+              <div class="form-group"><label>CPF (se disponível)</label><input type="text" placeholder="000.000.000-00" /></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Data de óbito</label><input type="date" /></div>
+              <div class="form-group"><label>Data de sepultamento</label><input type="date" /></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Ala / Setor</label>
+                <select>
+                  <option>Ala Norte</option><option>Ala Sul</option><option>Ala Leste</option><option>Ala Oeste</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Quadra</label>
+                <select><option>Quadra A</option><option>Quadra B</option><option>Quadra C</option><option>Quadra D</option></select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Lote / Carneiro / Gaveta</label><input type="text" placeholder="Ex: 14" /></div>
+              <div class="form-group">
+                <label>Tipo de concessão</label>
+                <select><option>Permanente</option><option>3 anos</option><option>5 anos</option><option>10 anos</option></select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Nome do responsável</label><input type="text" placeholder="Nome completo" /></div>
+              <div class="form-group"><label>Contato do responsável</label><input type="text" placeholder="(51) 9 0000-0000" /></div>
+            </div>
+            <div style="display:flex; gap:12px; align-items:center; margin-top:8px;">
+              <button class="btn-primary" onclick="alert('Registro salvo com sucesso!\n(Demonstração — dados não persistidos)')">Salvar registro</button>
+              <span style="font-size:12px;color:var(--text-tertiary)">Campos vinculados ao banco de dados municipal após implantação</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALERTAS -->
+      <div class="page" id="page-alertas">
+        <div class="section">
+          <div class="section-header"><h3>Central de alertas e vencimentos</h3></div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr><th>Localização</th><th>Falecido</th><th>Responsável</th><th>Contato</th><th>Situação</th><th>Ação</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Ala Norte · Q-B · L-22</td><td>José Alves da Silva</td><td>Marta Silva</td><td>(51) 9 9812-3344</td>
+                  <td><span class="badge badge-vencendo">Taxa em atraso</span></td>
+                  <td><span class="action-link" onclick="alert('Notificação enviada para Marta Silva.\n(Demonstração)')">Notificar</span></td>
+                </tr>
+                <tr>
+                  <td>Quadra D · L-07</td><td>Luís Henrique Pinto</td><td>—</td><td>—</td>
+                  <td><span class="badge badge-exumacao">Exumação pendente</span></td>
+                  <td><span class="action-link" onclick="alert('Protocolo de exumação aberto.\n(Demonstração)')">Registrar</span></td>
+                </tr>
+                <tr>
+                  <td>Ala Sul · Q-A · L-11</td><td>Rosa de Fátima Ruiz</td><td>Paulo Ruiz</td><td>(51) 9 9654-0022</td>
+                  <td><span class="badge badge-vencendo">Vence em 30 dias</span></td>
+                  <td><span class="action-link" onclick="alert('Notificação enviada para Paulo Ruiz.\n(Demonstração)')">Notificar</span></td>
+                </tr>
+                <tr>
+                  <td>Ala Leste · Q-C · L-05</td><td>Irene Machado Costa</td><td>Família Costa</td><td>(51) 9 9711-8801</td>
+                  <td><span class="badge badge-ocupado">Taxa em atraso</span></td>
+                  <td><span class="action-link" onclick="alert('Notificação enviada para Família Costa.\n(Demonstração)')">Notificar</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const allLotes = [
+  {ala:'Ala Norte',quadra:'Quadra A',lote:'01',falecido:'Antônio Carlos Ferreira',data:'12/01/2019',responsavel:'Maria Ferreira',validade:'2024',situacao:'vencendo'},
+  {ala:'Ala Norte',quadra:'Quadra B',lote:'22',falecido:'José Alves da Silva',data:'03/06/2015',responsavel:'Marta Silva',validade:'2025',situacao:'vencendo'},
+  {ala:'Ala Norte',quadra:'Quadra C',lote:'14',falecido:'Maria Aparecida Fonseca',data:'08/04/2026',responsavel:'João Fonseca',validade:'Permanente',situacao:'ocupado'},
+  {ala:'Ala Norte',quadra:'Quadra D',lote:'09',falecido:'—',data:'—',responsavel:'—',validade:'—',situacao:'disponivel'},
+  {ala:'Ala Sul',quadra:'Quadra A',lote:'11',falecido:'Rosa de Fátima Ruiz',data:'10/05/2021',responsavel:'Paulo Ruiz',validade:'2026',situacao:'vencendo'},
+  {ala:'Ala Sul',quadra:'Quadra B',lote:'04',falecido:'Nelci Teresinha Brum',data:'22/08/2017',responsavel:'Sérgio Brum',validade:'Permanente',situacao:'ocupado'},
+  {ala:'Ala Sul',quadra:'Quadra D',lote:'08',falecido:'Vera Lúcia Gonçalves',data:'15/03/2026',responsavel:'Carlos Gonçalves',validade:'2031',situacao:'ocupado'},
+  {ala:'Ala Leste',quadra:'Quadra A',lote:'03',falecido:'Antônio Ruiz de Lima',data:'02/04/2026',responsavel:'Família Ruiz',validade:'Permanente',situacao:'ocupado'},
+  {ala:'Ala Leste',quadra:'Quadra C',lote:'05',falecido:'Irene Machado Costa',data:'20/11/2018',responsavel:'Família Costa',validade:'2023',situacao:'vencendo'},
+  {ala:'Ala Oeste',quadra:'Quadra A',lote:'07',falecido:'—',data:'—',responsavel:'—',validade:'—',situacao:'disponivel'},
+  {ala:'Ala Oeste',quadra:'Quadra B',lote:'19',falecido:'—',data:'—',responsavel:'—',validade:'—',situacao:'disponivel'},
+  {ala:'Ala Oeste',quadra:'Quadra C',lote:'02',falecido:'Pedro Luís Brum',data:'05/08/2020',responsavel:'Ana Brum',validade:'2025',situacao:'vencendo'},
+  {ala:'Quadra D',quadra:'—',lote:'07',falecido:'Luís Henrique Pinto',data:'10/02/2021',responsavel:'—',validade:'2024',situacao:'exumacao'},
+];
+
+const badgeMap = {
+  ocupado:'<span class="badge badge-ocupado">Ocupado</span>',
+  disponivel:'<span class="badge badge-disponivel">Disponível</span>',
+  vencendo:'<span class="badge badge-vencendo">Vencendo</span>',
+  exumacao:'<span class="badge badge-exumacao">Exumação</span>',
+};
+
+function renderLotes(data) {
+  const body = document.getElementById('lotesBody');
+  if (!data.length) { body.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--text-tertiary)">Nenhum registro encontrado.</td></tr>'; return; }
+  body.innerHTML = data.map(l =>
+    `<tr><td>${l.ala}</td><td>${l.quadra}</td><td>${l.lote}</td><td>${l.falecido}</td><td>${l.data}</td><td>${l.responsavel}</td><td>${l.validade}</td><td>${badgeMap[l.situacao]||''}</td></tr>`
+  ).join('');
+}
+
+const filterLabels = {todos:'Todos os registros',ocupado:'Ocupados',disponivel:'Disponíveis',vencendo:'Vencendo',exumacao:'Exumação pendente'};
+
+function filterLotes(f, btn) {
+  document.querySelectorAll('#page-lotes .fbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('breadcrumb-filter').textContent = filterLabels[f] || f;
+  renderLotes(f === 'todos' ? allLotes : allLotes.filter(l => l.situacao === f));
+}
+
+let currentSearchFilter = 'todos';
+function setFilter(f, btn) {
+  currentSearchFilter = f;
+  document.querySelectorAll('#page-busca .fbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  doSearch(document.getElementById('searchInput').value);
+}
+
+function doSearch(q) {
+  const filtered = allLotes.filter(l => {
+    const term = q.trim().toLowerCase();
+    const match = term === '' || l.falecido.toLowerCase().includes(term) || l.responsavel.toLowerCase().includes(term);
+    const status = currentSearchFilter === 'todos' || l.situacao === currentSearchFilter;
+    return match && status;
+  });
+  const el = document.getElementById('searchResults');
+  if (!filtered.length) { el.innerHTML = '<p class="empty">Nenhum registro encontrado.</p>'; return; }
+  el.innerHTML = filtered.map(l => `
+    <div class="result-card">
+      <h4>${l.falecido} ${badgeMap[l.situacao]||''}</h4>
+      <div class="result-fields">
+        <div class="field"><span class="k">Localização: </span><span class="v">${l.ala} · ${l.quadra} · Lote ${l.lote}</span></div>
+        <div class="field"><span class="k">Sepultamento: </span><span class="v">${l.data}</span></div>
+        <div class="field"><span class="k">Responsável: </span><span class="v">${l.responsavel}</span></div>
+        <div class="field"><span class="k">Validade: </span><span class="v">${l.validade}</span></div>
+      </div>
+    </div>`).join('');
+}
+
+const pageTitles = {
+  dashboard:'Dashboard — Cemitério Municipal',
+  busca:'Busca de Registros',
+  lotes:'Inventário de Lotes',
+  cadastro:'Novo Registro de Sepultamento',
+  alertas:'Central de Alertas'
+};
+
+function showPage(id, navEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  navEl.classList.add('active');
+  document.getElementById('page-title').textContent = pageTitles[id] || id;
+  if (id === 'lotes') renderLotes(allLotes);
+  if (id === 'busca') doSearch('');
+}
+
+window.addEventListener('DOMContentLoaded', function() {
+  renderLotes(allLotes);
+  doSearch('');
+
+  new Chart(document.getElementById('chartAla'), {
+    type: 'bar',
+    data: {
+      labels: ['Ala Norte','Ala Sul','Ala Leste','Ala Oeste'],
+      datasets: [{
+        label: 'Ocupação (%)',
+        data: [95, 72, 88, 61],
+        backgroundColor: ['#E24B4A','#EF9F27','#E24B4A','#639922'],
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: {
+          min: 0, max: 100,
+          ticks: { callback: v => v + '%', font: { size: 11 } },
+          grid: { color: 'rgba(128,128,128,0.1)' }
+        },
+        x: {
+          ticks: { font: { size: 11 } },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+});
+</script>
+</body>
+</html>
